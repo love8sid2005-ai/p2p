@@ -1,0 +1,1057 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>P2P — Distributed Systems | Thesis</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js" defer></script>
+  <script src="p2p-knowledge.js" defer></script>
+  <script src="mesh-assistant.js" defer></script>
+  <script src="cursor-arrow.js" defer></script>
+  <script src="script.js" defer></script>
+</head>
+<body>
+  <div class="cursor-glow" id="cursorGlow" aria-hidden="true"></div>
+  <div class="cursor-arrow" id="cursorArrow" aria-hidden="true">
+    <svg class="cursor-arrow__svg" width="34" height="34" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="cursorArrowGrad" x1="2" y1="2" x2="28" y2="26" gradientUnits="userSpaceOnUse">
+          <stop stop-color="#5ee0d0" />
+          <stop offset="0.55" stop-color="#7ec8ff" />
+          <stop offset="1" stop-color="#c792ea" />
+        </linearGradient>
+        <filter id="cursorArrowGlow" x="-40%" y="-40%" width="180%" height="180%">
+          <feGaussianBlur stdDeviation="1.2" result="b" />
+          <feMerge>
+            <feMergeNode in="b" />
+            <feMergeNode in="SourceGraphic" />
+          </feMerge>
+        </filter>
+      </defs>
+      <path
+        d="M3 2.5L27 11.5L14.5 14L11.5 27L7.5 19.5L3 17.5V2.5Z"
+        fill="rgba(6,9,16,0.94)"
+        stroke="url(#cursorArrowGrad)"
+        stroke-width="1.35"
+        stroke-linejoin="round"
+        filter="url(#cursorArrowGlow)"
+      />
+      <path d="M6 7L20 12.5L12 14.5L10 22" stroke="url(#cursorArrowGrad)" stroke-width="0.9" stroke-linecap="round" opacity="0.45" />
+    </svg>
+  </div>
+  <div class="grain-overlay" aria-hidden="true"></div>
+  <div class="mesh-grid" aria-hidden="true"></div>
+
+  <div class="preloader" id="preloader" aria-hidden="true">
+    <div class="preloader__inner">
+      <div class="preloader__ring"></div>
+      <p class="preloader__text mono">Инициализация mesh-сети…</p>
+    </div>
+  </div>
+
+  <div class="read-progress" id="readProgress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div>
+
+  <canvas id="networkCanvas" class="network-canvas" aria-hidden="true"></canvas>
+
+  <header class="site-header glass">
+    <a class="logo mono" href="#top">P2P<span class="logo__dot">.</span>thesis</a>
+    <nav class="nav" aria-label="Основная навигация">
+      <a href="lab.html">Лаборатория</a>
+      <a href="#genesis">Генезис</a>
+      <a href="#taxonomy">Топологии</a>
+      <a href="#protocols">Протоколы</a>
+      <a href="#stack">Стек</a>
+      <a href="#viz">Визуализации</a>
+      <a href="#security">Безопасность</a>
+      <a href="#performance">Модели</a>
+      <a href="#faq">FAQ</a>
+      <a href="#glossary">Глоссарий</a>
+    </nav>
+    <div class="header-actions">
+      <button type="button" class="header-assist" id="openMeshAssist" title="Mesh-5 (Ctrl+/)">
+        <span class="header-assist__badge mono">5</span>
+        <span class="header-assist__txt">Mesh</span>
+      </button>
+      <button type="button" class="header-cli mono" id="openCliDock" title="Терминал (Ctrl+`)">>_</button>
+      <button type="button" class="header-theme mono" id="accentCycle" title="Акцент темы">◐</button>
+      <button type="button" class="header-cmd mono" id="openCmdPalette" title="Command palette (Ctrl+K)">⌘K</button>
+      <div class="node-counter glass mono" title="Симуляция активных пиров">
+        <span class="node-counter__label">peers</span>
+        <span class="node-counter__value" id="nodeCounter">0</span>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <div class="hero__content">
+        <p class="eyebrow mono">Distributed Systems Architecture</p>
+        <h1 class="hero__title glitch-hover">Peer-to-Peer сети</h1>
+        <p class="hero__lead">
+          От централизованного индекса Napster до безсерверных DHT и content-addressed стеков:
+          децентрализация, устойчивость и компромиссы масштабирования в распределённых оверлеях.
+        </p>
+        <div class="hero-stats glass" aria-hidden="true">
+          <div class="hero-stats__item"><span class="mono hero-stats__k">O(log n)</span><span class="hero-stats__v">DHT lookup</span></div>
+          <div class="hero-stats__item"><span class="mono hero-stats__k">10³–10⁶</span><span class="hero-stats__v">пиров в рое</span></div>
+          <div class="hero-stats__item"><span class="mono hero-stats__k">NAT</span><span class="hero-stats__v">ICE · STUN · TURN</span></div>
+          <div class="hero-stats__item"><span class="mono hero-stats__k">CID</span><span class="hero-stats__v">content-addressed</span></div>
+        </div>
+        <p class="hero__read mono" id="readingTime" aria-live="polite"></p>
+        <div class="hero__actions">
+          <button type="button" class="btn btn--primary glass mono" data-open-modal="thesis">Тезис работы</button>
+          <button type="button" class="btn btn--ghost glass mono" data-open-modal="reading-map">Карта чтения</button>
+          <button type="button" class="btn btn--ghost glass mono" id="heroOpenAssist">Mesh-5</button>
+          <a class="btn btn--ghost glass mono" href="lab.html">Лаборатория</a>
+        </div>
+        <p class="hero__hint mono"><kbd>Ctrl</kbd>+<kbd>K</kbd> — палитра · <kbd>Ctrl</kbd>+<kbd>/</kbd> — Mesh-5 · <kbd>Ctrl</kbd>+<kbd>`</kbd> — терминал · 3D → <code>cat</code></p>
+      </div>
+    </section>
+
+    <section id="mesh-core" class="section reveal section--angled">
+      <div class="section__inner section__inner--wide">
+        <h2 class="section__title glitch-hover">Mesh-core: 3D-узлы данных + консоль</h2>
+        <p class="section__intro">
+          Трёхмерная сцена — не просто декорация: каждая сфера — <strong>шард знаний</strong> (имя совпадает с ключом для <span class="mono">cat &lt;id&gt;</span> в терминале).
+          Ось вращения и рёбра имитируют связность оверлея; выбранный узел подсвечивается и дублируется в <strong>p2psh</strong> (<kbd>Ctrl</kbd>+<kbd>`</kbd>).
+          Список команд не дублируем здесь: в консоли выполните <span class="mono">help</span> или откройте <strong>Mesh-5</strong> (<kbd>Ctrl</kbd>+<kbd>/</kbd>) для вопросов по теме.
+        </p>
+        <div class="mesh-core__grid">
+          <div class="mesh-core__viewport glass" id="threeViewport">
+            <canvas id="threeCanvas" aria-label="Интерактивная 3D-сеть узлов данных"></canvas>
+            <div class="mesh-core__hud mono" id="threeHud" aria-live="polite">hover / click node</div>
+          </div>
+          <div class="mesh-core__aside">
+            <article class="card glass glass--glow">
+              <h3 class="card__title mono">Модель данных в сцене</h3>
+              <p class="mesh-core__aside-text">
+                Узлы хранят краткие абстракты протоколов и угроз. В отличие от статичного текста, геометрия меняется: при команде <span class="mono">scan</span> сеть «пульсирует» (временное увеличение связей),
+                <span class="mono">focus &lt;id&gt;</span> плавно поворачивает камеру к выбранному шарду. Это демонстрирует идею <em>пространственной навигации</em> по метаданным P2P-системы.
+              </p>
+            </article>
+            <article class="card glass">
+              <h3 class="card__title mono">Один вход — терминал</h3>
+              <p class="mesh-core__aside-text">
+                Все команды и шарды — только в <span class="mono">p2psh</span> (<span class="mono">help</span>, <span class="mono">ask …</span>).
+                Практика без повторения теории — на странице <a href="lab.html">Лаборатория</a> (квиз, кольцо, gossip).
+              </p>
+            </article>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="genesis" class="section reveal">
+      <div class="section__inner">
+        <h2 class="section__title glitch-hover">Генезис P2P</h2>
+        <p class="section__intro">
+          Исторически P2P проходил путь от <strong>псевдо-децентрализации</strong> (центральный индекс + прямой обмен файлами)
+          к <strong>истинно распределённым</strong> оверлеям, где метаданные и маршрутизация живут на краю сети.
+          Ключевой инвариант: каждый компромисс между <em>predictability</em> поиска и <em>robustness</em> к отказам/юридическому давлению.
+        </p>
+        <div class="grid-two">
+          <article class="card glass">
+            <h3 class="card__title glitch-hover">1999–2001: Napster и правовой предел</h3>
+            <p>
+              Napster использовал <strong>централизованный индекс</strong> имён файлов на серверах: пиры обменивались данными напрямую,
+              но метаданные и поиск шли через единую точку. Это дало низкую задержку поиска, но создало
+              <strong>single point of failure</strong> и юридическую уязвимость — отключение инфраструктуры обрушило всю сеть.
+            </p>
+            <button type="button" class="card__more mono" data-open-modal="napster-deep">Юридика и архитектура →</button>
+          </article>
+          <article class="card glass">
+            <h3 class="card__title glitch-hover">Полностью распределённые оверлеи</h3>
+            <p>
+              Gnutella (неструктурированный flooding), затем DHT (Chord, Kademlia) и гибриды (BitTorrent + трекер/DHT)
+              снизили зависимость от одного сервера. Современный стек: <strong>libp2p</strong> (модульный транспорт, muxing, NAT),
+              <strong>IPFS</strong> (Merkle DAG, Bitswap), <strong>Hypercore</strong> (append-only логи, репликация).
+            </p>
+            <button type="button" class="card__more mono" data-open-modal="modern-stack">Современный стек →</button>
+          </article>
+        </div>
+        <div class="grid-two">
+          <article class="card glass">
+            <h3 class="card__title glitch-hover">CAP и границы консистентности</h3>
+            <p>
+              В распределённых P2P-системах редко достижимы одновременно строгая линейная консистентность и устойчивость к partition.
+              Практика: <strong>eventual consistency</strong>, векторные часы, CRDT для совместного редактирования, выбор кворума в DHT как вероятностная модель.
+            </p>
+            <button type="button" class="card__more mono" data-open-modal="cap-p2p">CAP в P2P →</button>
+          </article>
+          <article class="card glass">
+            <h3 class="card__title glitch-hover">Экономика обмена</h3>
+            <p>
+              BitTorrent-стиль <strong>tit-for-tat</strong>, репутация в файлообменных сетях, stake в блокчейн-P2P — механизмы,
+              выравнивающие incentives: без них доминирует free-riding и деградация swarm throughput.
+            </p>
+            <button type="button" class="card__more mono" data-open-modal="incentives">Инсентивы →</button>
+          </article>
+        </div>
+        <ul class="timeline glass">
+          <li><span class="mono">1999</span> Napster — P2P обмен с центральным каталогом</li>
+          <li><span class="mono">2000</span> Gnutella — неструктурированный граф, query flooding</li>
+          <li><span class="mono">2001</span> Chord / CAN — структурированные DHT, O(log n) маршрутизация</li>
+          <li><span class="mono">2002</span> Kademlia — XOR-метрика, широко в BitTorrent DHT</li>
+          <li><span class="mono">2008</span> BitTorrent uTP, μTP — UDP-транспорт, congestion control</li>
+          <li><span class="mono">2014+</span> IPFS, libp2p — унификация peer routing и протоколов</li>
+        </ul>
+
+        <div class="accordion-stack">
+          <details class="deep-accordion glass">
+            <summary class="deep-accordion__sum mono">Индекс Napster vs распределённый каталог</summary>
+            <div class="deep-accordion__body">
+              <p>Централизованный индекс даёт <strong>O(1)</strong> логических обращений к точке, где хранится обратный индекс имя→[peer]. Но пропускная способность и юридические риски концентрируются на этом узле. Распределённый DHT распределяет ключи по кольцу: один lookup превращается в цепочку из <strong>O(log N)</strong> RPC, зато нет единой точки отказа для данных маршрутизации.</p>
+              <p>Кэширование на краю (локальные индексы популярных ключей, репликация метаданных в IPFS через pubsub) смещает компромисс к низкой задержке без возврата к полностью центральному серверу.</p>
+            </div>
+          </details>
+          <details class="deep-accordion glass">
+            <summary class="deep-accordion__sum mono">Churn: среднее время жизни узла и repair-трафик</summary>
+            <div class="deep-accordion__body">
+              <p>В академических измерениях P2P (BitTorrent, eMule-era) медиана сессии часто измеряется <strong>минутами–часами</strong>, тогда как «долгоживущие» сиды держат дни. Каждый уход узла в DHT требует обновления successor/predecessor, finger table или k-buckets соседей.</p>
+              <p>Итоговый <strong>repair bandwidth</strong> растёт с произведением (частота churn × размер routing state × диаметр оверлея). Поэтому мобильные клиенты с агрессивным sleep — вызов для дизайна «lazy repair» и soft state.</p>
+            </div>
+          </details>
+          <details class="deep-accordion glass">
+            <summary class="deep-accordion__sum mono">Супер-пиры и иерархии</summary>
+            <div class="deep-accordion__body">
+              <p><strong>Super-peer</strong> топология снижает нагрузку на слабые клиенты: листья подключаются к узлам с высокой доступностью, которые агрегируют запросы. Цена — возвращение частичной централизации: отказ супер-пира отрезает поддерево.</p>
+              <p>Гибридные схемы (skype-подобные исторические сети, игровые матчмейкеры) комбинируют P2P data plane с централизованным control plane для NAT и анти-чита.</p>
+            </div>
+          </details>
+          <details class="deep-accordion glass">
+            <summary class="deep-accordion__sum mono">От файлообмена к «живым» данным</summary>
+            <div class="deep-accordion__body">
+              <p>Современные use-case выходят за пределы статических торрентов: <strong>реалтайм-коллаборация</strong> (CRDT + P2P sync), <strong>децентрализованные соцграфы</strong>, <strong>кооперативное хранение</strong> с эразёр-кодами. Каждый сценарий меняет доминирующую метрику: для live-sync критичны tail-latency и размер дельт, для архивов — durability и стоимость хранения.</p>
+            </div>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <section id="taxonomy" class="section reveal">
+      <div class="section__inner">
+        <h2 class="section__title glitch-hover">Таксономия топологий</h2>
+        <p class="section__intro">
+          <strong>Структурированные</strong> оверлеи фиксируют расположение ключей (идентификаторов) в кольце или d-мерном пространстве —
+          поиск предсказуем, но churn узлов дороже в поддержке.
+          <strong>Неструктурированные</strong> графы проще при высокой подвижности пиров, но поиск часто сводится к TTL-limited flooding или случайным walk.
+          <strong>Гибриды</strong> (BitTorrent) комбинируют трекер/DHT с роевой раздачей кусков.
+          Дополнительно: <strong>super-peer</strong> топологии снижают диаметр за счёт иерархии; <strong>small-world</strong> рёбра ускоряют случайные блуждания.
+        </p>
+
+        <div class="table-toolbar glass">
+          <span class="mono table-toolbar__hint">Сортировка таблицы</span>
+          <div class="toggle-group" role="group" aria-label="Сортировка метрик">
+            <button type="button" class="toggle-btn is-active" data-sort="latency" id="sortLatency">По latency</button>
+            <button type="button" class="toggle-btn" data-sort="scalability" id="sortScalability">По scalability</button>
+          </div>
+        </div>
+
+        <div class="table-wrap glass">
+          <table class="compare-table" id="topologyTable">
+            <thead>
+              <tr>
+                <th>Топология</th>
+                <th>Пример</th>
+                <th data-col="latency">Latency (типично)</th>
+                <th data-col="scalability">Scalability</th>
+                <th>Resilience</th>
+              </tr>
+            </thead>
+            <tbody id="topologyTableBody"></tbody>
+          </table>
+        </div>
+        <p class="section__footnote mono">
+          Метрики в таблице — качественные оценки для сравнения на уровне дипломной работы; измерения зависят от churn, размера ключа, политики replication factor.
+        </p>
+      </div>
+    </section>
+
+    <section id="protocols" class="section reveal">
+      <div class="section__inner">
+        <h2 class="section__title glitch-hover">Протоколы и алгоритмы</h2>
+        <p class="section__intro">
+          Клик по карточке открывает <strong>модальное окно</strong> с развёрнутым техническим описанием, псевдокодом и ссылками на инварианты протокола.
+        </p>
+        <div class="protocol-grid">
+          <button type="button" class="protocol-card glass" data-open-modal="proto-kademlia">
+            <h3 class="protocol-card__title glitch-hover">Kademlia XOR</h3>
+            <p class="mono protocol-card__tag">DHT · k-buckets</p>
+            <p>Расстояние между ID как XOR; маршрутизация по префиксам, α параллельных запросов, k ближайших узлов в каждом bucket.</p>
+            <span class="protocol-card__cta mono">Открыть deep-dive</span>
+          </button>
+          <button type="button" class="protocol-card glass" data-open-modal="proto-gossip">
+            <h3 class="protocol-card__title glitch-hover">Gossip</h3>
+            <p class="mono protocol-card__tag">Epidemic · rumor-mongering</p>
+            <p>Узлы периодически обмениваются сводками состояния; сложность распространения O(log n) раундов при fan-out f.</p>
+            <span class="protocol-card__cta mono">Открыть deep-dive</span>
+          </button>
+          <button type="button" class="protocol-card glass" data-open-modal="proto-nat">
+            <h3 class="protocol-card__title glitch-hover">NAT traversal</h3>
+            <p class="mono protocol-card__tag">STUN · TURN · hole punching</p>
+            <p>Определение reflexive адреса, UDP hole punching при одновременном исходящем соединении; TURN — relay при симметричном NAT.</p>
+            <span class="protocol-card__cta mono">Открыть deep-dive</span>
+          </button>
+          <button type="button" class="protocol-card glass" data-open-modal="proto-bt">
+            <h3 class="protocol-card__title glitch-hover">BitTorrent pieces</h3>
+            <p class="mono protocol-card__tag">Rarest first</p>
+            <p>Выбор редких кусков повышает доступность редких сегментов в рое; endgame mode запрашивает недостающее у всех соседей.</p>
+            <span class="protocol-card__cta mono">Открыть deep-dive</span>
+          </button>
+          <button type="button" class="protocol-card glass" data-open-modal="proto-chord">
+            <h3 class="protocol-card__title glitch-hover">Chord successor / finger</h3>
+            <p class="mono protocol-card__tag">Ring · finger table</p>
+            <p>Каждый узел знает successor и finger[i] = successor((n+2^i) mod 2^m); lookup редуцируется за O(log N) прыжков по кольцу.</p>
+            <span class="protocol-card__cta mono">Открыть deep-dive</span>
+          </button>
+          <button type="button" class="protocol-card glass" data-open-modal="proto-merkle">
+            <h3 class="protocol-card__title glitch-hover">Merkle DAG &amp; Bitswap</h3>
+            <p class="mono protocol-card__tag">IPFS · want/have</p>
+            <p>Контент адресуется CID; обмен блоками через want-list; дедупликация по хешу снижает избыточный трафик в рое.</p>
+            <span class="protocol-card__cta mono">Открыть deep-dive</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <section id="stack" class="section reveal">
+      <div class="section__inner">
+        <h2 class="section__title glitch-hover">Стек распределённого края</h2>
+        <p class="section__intro">
+          Bento-сетка: каждая плитка раскрывает отдельную модалку с деталями реализации и типичными узкими местами.
+        </p>
+        <div class="bento">
+          <button type="button" class="bento__cell glass bento__cell--wide" data-open-modal="stack-transport">
+            <span class="bento__label mono">transport</span>
+            <strong class="bento__title glitch-hover">QUIC / TCP / WebRTC DataChannel</strong>
+            <p>Мультиплексирование потоков, 0-RTT vs безопасность, fallback цепочки в libp2p.</p>
+          </button>
+          <button type="button" class="bento__cell glass" data-open-modal="stack-security">
+            <span class="bento__label mono">secure</span>
+            <strong class="bento__title glitch-hover">Noise / TLS 1.3</strong>
+            <p>Идентичность peer по публичному ключу, forward secrecy.</p>
+          </button>
+          <button type="button" class="bento__cell glass" data-open-modal="stack-muxer">
+            <span class="bento__label mono">mux</span>
+            <strong class="bento__title glitch-hover">Yamux / mplex</strong>
+            <p>Мультиплексирование логических потоков поверх одного сокета.</p>
+          </button>
+          <button type="button" class="bento__cell glass bento__cell--tall" data-open-modal="stack-discovery">
+            <span class="bento__label mono">discover</span>
+            <strong class="bento__title glitch-hover">mDNS · DHT · bootstrap</strong>
+            <p>Локальная LAN discovery, глобальный DHT, статические rendezvous.</p>
+          </button>
+          <button type="button" class="bento__cell glass" data-open-modal="stack-pubsub">
+            <span class="bento__label mono">pubsub</span>
+            <strong class="bento__title glitch-hover">GossipSub</strong>
+            <p>Mesh graft/prune, IWANT, контроль fan-out тем.</p>
+          </button>
+          <button type="button" class="bento__cell glass" data-open-modal="stack-bitswap">
+            <span class="bento__label mono">exchange</span>
+            <strong class="bento__title glitch-hover">Bitswap ledgers</strong>
+            <p>Кредит-долг между пирами, приоритет редких блоков.</p>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <section id="viz" class="section reveal">
+      <div class="section__inner section__inner--wide">
+        <h2 class="section__title glitch-hover">Визуализационная лаборатория</h2>
+        <p class="section__intro">
+          Здесь <strong>семь</strong> разных слоёв визуализации (плюс фоновый mesh на весь экран): <strong>кольцо Chord</strong> (canvas),
+          <strong>линейный график</strong> latency, <strong>радар</strong> топологий, <strong>столбчатая диаграмма</strong> gossip-раундов,
+          <strong>doughnut</strong> классов атак и <strong>CSS-модель flooding</strong> по TTL — каждый формат подчёркивает свой аспект P2P.
+        </p>
+
+        <div class="viz-grid">
+          <div class="viz-card glass">
+            <h3 class="viz-card__title mono">01 · DHT ring (Chord-подобие)</h3>
+            <p class="viz-card__desc">Узлы на окружности, подсветка successor и «прыжка» запроса.</p>
+            <div class="viz-canvas-wrap">
+              <canvas id="ringCanvas" width="320" height="320" aria-label="Кольцо DHT"></canvas>
+            </div>
+          </div>
+
+          <div class="viz-card glass viz-card--span2">
+            <h3 class="viz-card__title mono">02 · Latency: DHT vs flooding (модель)</h3>
+            <div class="chart-card chart-card--inset">
+              <canvas id="latencyChart" aria-label="График latency"></canvas>
+            </div>
+          </div>
+
+          <div class="viz-card glass">
+            <h3 class="viz-card__title mono">03 · Топологии — радар</h3>
+            <p class="viz-card__desc">Нормированные оси: latency↓, scale↑, repair cost↓, chaos tolerance↑.</p>
+            <div class="chart-card chart-card--inset chart-card--short">
+              <canvas id="radarTopology" aria-label="Радар топологий"></canvas>
+            </div>
+          </div>
+
+          <div class="viz-card glass">
+            <h3 class="viz-card__title mono">04 · Gossip: охват vs раунд</h3>
+            <div class="chart-card chart-card--inset chart-card--short">
+              <canvas id="gossipChart" aria-label="Gossip раунды"></canvas>
+            </div>
+          </div>
+
+          <div class="viz-card glass">
+            <h3 class="viz-card__title mono">05 · Классы атак (доля кейсов)</h3>
+            <div class="chart-card chart-card--inset chart-card--short">
+              <canvas id="attackDoughnut" aria-label="Атаки doughnut"></canvas>
+            </div>
+          </div>
+
+          <div class="viz-card glass">
+            <h3 class="viz-card__title mono">06 · Flooding по TTL (метафора)</h3>
+            <p class="viz-card__desc">Каждое кольцо — один TTL-hop; площадь растёт как волна запроса.</p>
+            <div class="flood-viz" aria-hidden="true">
+              <span class="flood-viz__ring flood-viz__ring--1"></span>
+              <span class="flood-viz__ring flood-viz__ring--2"></span>
+              <span class="flood-viz__ring flood-viz__ring--3"></span>
+              <span class="flood-viz__core mono">TTL</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="security" class="section reveal">
+      <div class="section__inner">
+        <h2 class="section__title glitch-hover">Security &amp; атаки</h2>
+        <p class="section__intro">
+          Поверхность атаки в P2P шире, чем у клиент-сервера: подделка идентичностей, изоляция маршрута, отравление таблиц, eclipse bootstraps.
+          Защита комбинирует криптографию, топологическое разнообразие соединений и экономические барьеры.
+        </p>
+        <div class="grid-two">
+          <article class="card glass">
+            <h3 class="card__title glitch-hover">Sybil</h3>
+            <p>
+              Злоумышленник создаёт множество ложных идентичностей, чтобы перехватить маршрутизацию или кворум в репутации.
+              Защита: <strong>PoW на node ID</strong>, привязка к социальным/экономическим затратам, ограничение входящих соединений с одного префикса.
+            </p>
+            <button type="button" class="card__more mono" data-open-modal="attack-sybil">Векторы и контрмеры →</button>
+          </article>
+          <article class="card glass">
+            <h3 class="card__title glitch-hover">Eclipse</h3>
+            <p>
+              Изоляция жертвы от честной части сети — все соседи контролируются атакующим (BGP, NAT, таблица маршрутов DHT).
+              Защита: случайные исходящие соединения, разнообразие bootstraps, <strong>cryptographically generated node IDs</strong> с проверкой PoW.
+            </p>
+            <button type="button" class="card__more mono" data-open-modal="attack-eclipse">Сценарии →</button>
+          </article>
+          <article class="card glass">
+            <h3 class="card__title glitch-hover">«51%» в P2P</h3>
+            <p>
+              В не-блокчейн P2P аналог — контроль над достаточной долей маршрутных таблиц или суперузлов в гибриде.
+              В DHT — доминирование в зоне ключа; в BitTorrent — подмена метаданных/infohash на уровне трекера/поиска.
+            </p>
+            <button type="button" class="card__more mono" data-open-modal="attack-quorum">Кворум и риски →</button>
+          </article>
+          <article class="card glass">
+            <h3 class="card__title glitch-hover">Механизмы защиты</h3>
+            <p>
+              Репутационные схемы (EigenTrust-подобные), rate limiting, шифрование каналов (Noise, TLS), проверка содержимого по хешу (Merkle),
+              multi-path запросы в DHT для снижения bias одного пути.
+            </p>
+            <button type="button" class="card__more mono" data-open-modal="attack-defense">Чеклист защиты →</button>
+          </article>
+        </div>
+        <div class="code-wrap glass">
+          <button type="button" class="code-copy mono" data-copy-for="xorSnippet" aria-label="Копировать код">copy</button>
+          <pre class="code-block mono" id="xorSnippet" tabindex="0"><code><span class="tok-kw">// XOR distance (Kademlia): 160-bit node IDs</span>
+<span class="tok-kw">function</span> <span class="tok-fn">xorDistance</span>(a, b) {
+  <span class="tok-kw">let</span> d = <span class="tok-num">0n</span>;
+  <span class="tok-kw">for</span> (<span class="tok-kw">let</span> i = <span class="tok-num">0</span>; i &lt; a.length; i++)
+    d = (d &lt;&lt; <span class="tok-num">8n</span>) | <span class="tok-fn">BigInt</span>(a[i] ^ b[i]);
+  <span class="tok-kw">return</span> d;
+}</code></pre>
+        </div>
+      </div>
+    </section>
+
+    <section id="spec-matrix" class="section reveal section--angled">
+      <div class="section__inner">
+        <h2 class="section__title glitch-hover">Сравнительная матрица протоколов</h2>
+        <p class="section__intro">
+          Сводка по сложности состояния на узле, типичным RPC при поиске и чувствительности к churn. Цифры порядков — ориентиры для дипломного сравнения, не бенчмарки конкретной реализации.
+        </p>
+        <div class="table-wrap glass">
+          <table class="compare-table compare-table--dense">
+            <thead>
+              <tr>
+                <th>Протокол</th>
+                <th>Состояние / узел</th>
+                <th>Lookup / запрос</th>
+                <th>Churn</th>
+                <th>Типичный продакшн</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="mono">Chord</td>
+                <td>O(log N) fingers + succ</td>
+                <td>O(log N) hops</td>
+                <td>stabilize(), fix_fingers()</td>
+                <td>учебный / исслед.</td>
+              </tr>
+              <tr>
+                <td class="mono">Kademlia</td>
+                <td>k-бакеты × log ID</td>
+                <td>O(log N) итераций, α параллель</td>
+                <td>bucket refresh, PING</td>
+                <td>Mainline DHT, Ethereum discv4/5</td>
+              </tr>
+              <tr>
+                <td class="mono">Pastry / Tapestry</td>
+                <td>leaf + routing pref.</td>
+                <td>prefix routing</td>
+                <td>repair по префиксам</td>
+                <td>исторически P2P testbeds</td>
+              </tr>
+              <tr>
+                <td class="mono">Gnutella flood</td>
+                <td>O(degree) соседей</td>
+                <td>TTL, worst exp. копий</td>
+                <td>низкий state, высокий трафик</td>
+                <td>ранние сети, идеи для pubsub</td>
+              </tr>
+              <tr>
+                <td class="mono">BitTorrent</td>
+                <td>peer set + piece map</td>
+                <td>трекер/DHT + rarest first</td>
+                <td>choking, peer exchange</td>
+                <td>файлообмен, CDN hybrid</td>
+              </tr>
+              <tr>
+                <td class="mono">GossipSub</td>
+                <td>mesh + cache msg ids</td>
+                <td>эпидемическое O(log) раундов</td>
+                <td>graft/prune, IWANT</td>
+                <td>libp2p pubsub, блокчейны</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="bep" class="section reveal">
+      <div class="section__inner">
+        <h2 class="section__title glitch-hover">BitTorrent Enhancement Proposals (обзор)</h2>
+        <p class="section__intro">
+          Экосистема BT стандартизируется через BEP: совместимость клиентов, DHT, расширения метаданных и транспорта. Ниже — выборка, часто встречающаяся в инженерной практике и литературе.
+        </p>
+        <div class="table-wrap glass">
+          <table class="compare-table compare-table--dense">
+            <thead>
+              <tr>
+                <th>BEP</th>
+                <th>Тема</th>
+                <th>Суть</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td class="mono">BEP 3</td><td>Торрент-файл</td><td>info dictionary, pieces SHA-1, announce</td></tr>
+              <tr><td class="mono">BEP 5</td><td>DHT</td><td>Kademlia mainline: get_peers, announce_peer, nodes</td></tr>
+              <tr><td class="mono">BEP 7</td><td>IPv6</td><td>Совмещение v4/v6 в рое и трекере</td></tr>
+              <tr><td class="mono">BEP 9</td><td>Magnet</td><td>xt=urn:btih — обмен без .torrent файла</td></tr>
+              <tr><td class="mono">BEP 10</td><td>Extension protocol</td><td>Handshake расширений поверх BT peer wire</td></tr>
+              <tr><td class="mono">BEP 12/13</td><td>Мультитрекер</td><td>Tier lists, backup announce</td></tr>
+              <tr><td class="mono">BEP 15</td><td>UDP tracker</td><td>Снижение overhead TCP для анонсов</td></tr>
+              <tr><td class="mono">BEP 29</td><td>uTP</td><td>UDP-транспорт с LEDBAT-подобным CC</td></tr>
+              <tr><td class="mono">BEP 52</td><td>SHA-256 pieces</td><td>Переход на более длинный хеш блоков</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <button type="button" class="btn btn--ghost glass mono" data-open-modal="bep-notes">Заметки по совместимости клиентов →</button>
+      </div>
+    </section>
+
+    <section id="ipfs-block" class="section reveal section--angled">
+      <div class="section__inner">
+        <h2 class="section__title glitch-hover">IPFS: блоки, DAG, pinning</h2>
+        <div class="grid-two">
+          <article class="card glass glass--glow">
+            <h3 class="card__title glitch-hover">Слои</h3>
+            <p><strong>UnixFS</strong> — представление файлов/каталогов поверх DAG. <strong>Bitswap</strong> — рыночный обмен блоками по want/have. <strong>Routing</strong> — DHT для провайдеров записей и IPNS (имя→CID с обновлениями).</p>
+            <p>Иммутабельность CID упрощает кэширование и верификацию: любая правка даёт новый корневой хеш.</p>
+          </article>
+          <article class="card glass glass--glow">
+            <h3 class="card__title glitch-hover">Pinning и garbage collection</h3>
+            <p>Узел хранит только то, что «закреплено» или недавно запрошено (в зависимости от реализации GC). В кооперативных кластерах pinning распределяют по политике репликации и географии.</p>
+            <p><strong>CAR</strong> и <strong>graphsync</strong> (в экосистеме) ускоряют bulk-перенос подграфов — важно для bootstrap новых пиров.</p>
+          </article>
+        </div>
+        <details class="deep-accordion glass">
+          <summary class="deep-accordion__sum mono">Почему «просто раздать торрент» ≠ IPFS</summary>
+          <div class="deep-accordion__body">
+            <p>Торрент ориентирован на <strong>один swarm на infohash</strong> с редкими обновлениями метаданных. IPFS адресует <strong>граф объектов</strong>: один блок может входить в миллионы DAG (дедупликация). Поиск провайдера — отдельный слой (DHT PROVIDER records), не вшит в сам кусок как в BT piece map.</p>
+          </div>
+        </details>
+      </div>
+    </section>
+
+    <section id="transports" class="section reveal">
+      <div class="section__inner">
+        <h2 class="section__title glitch-hover">Транспорты: QUIC, TCP, WebRTC</h2>
+        <p class="section__intro">
+          <strong>QUIC</strong> (поверх UDP) даёт 0-RTT resumption и независимые потоки без HOL blocking на уровне соединения — выгодно для мультиплексирования libp2p поверх одного порта.
+          <strong>TCP</strong> остаётся универсальным fallback. <strong>WebRTC</strong> открывает браузерные P2P, но требует сигналинга и чаще страдает от NAT combo.
+        </p>
+        <div class="tabs" role="tablist" aria-label="Транспорты">
+          <input type="radio" name="tp" id="tp-quic" class="tabs__radio" checked hidden />
+          <input type="radio" name="tp" id="tp-tcp" class="tabs__radio" hidden />
+          <input type="radio" name="tp" id="tp-rtc" class="tabs__radio" hidden />
+          <div class="tabs__heads mono">
+            <label for="tp-quic" class="tabs__tab">QUIC</label>
+            <label for="tp-tcp" class="tabs__tab">TCP</label>
+            <label for="tp-rtc" class="tabs__tab">WebRTC</label>
+          </div>
+          <div class="tabs__panels glass">
+            <div class="tabs__panel" data-panel="tp-quic">
+              <p>Шифрование встроено (TLS 1.3), connection migration помогает мобильности. Сложность: middleboxes, UDP rate-limit в корпоративных сетях, контроль congestion на уровне пользовательского пространства.</p>
+            </div>
+            <div class="tabs__panel" data-panel="tp-tcp">
+              <p>Надёжный упорядоченный байтовый поток; для P2P поверх него кладут Yamux/mplex. Head-of-line blocking между логическими потоками — артефакт, который QUIC снимает на транспортном уровне.</p>
+            </div>
+            <div class="tabs__panel" data-panel="tp-rtc">
+              <p>DataChannel после ICE; SFU/MCU не нужны для чистого P2P, но сигналинг (WebSocket/HTTP) — отдельная поверхность. TURN неизбежен для части пар NAT.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="replication" class="section reveal section--angled">
+      <div class="section__inner">
+        <h2 class="section__title glitch-hover">Репликация и кодирование</h2>
+        <div class="grid-two">
+          <article class="card glass">
+            <h3 class="card__title glitch-hover">Репликационный фактор</h3>
+            <p>Увеличение <strong>r</strong> (числа копий блока/чанка) снижает вероятность потери при независимых отказах узлов по приближению экспоненты от (1−p)^r, где p — вероятность недоступности одной копии за окно repair.</p>
+          </article>
+          <article class="card glass">
+            <h3 class="card__title glitch-hover">Эразёр-коды</h3>
+            <p><strong>Reed–Solomon</strong> и фонтанные коды (LT/Raptor) позволяют собрать объект из любого достаточного подмножества фрагментов — выше устойчивость при том же объёме хранения, цена — CPU decode и усложнение протокола обмена.</p>
+          </article>
+        </div>
+        <p class="section__intro" style="margin-top:1.5rem;margin-bottom:0">
+          В распределённых хранилищах (Storj, academic systems) часто комбинируют <strong>audit proofs</strong> (challenge-response по кускам) с экономическими штрафами за пропажу данных.
+        </p>
+      </div>
+    </section>
+
+    <section id="privacy" class="section reveal">
+      <div class="section__inner">
+        <h2 class="section__title glitch-hover">Приватность и метаданные</h2>
+        <p class="section__intro">
+          P2P не гарантирует анонимность: соседи видят IP, DHT публикует записи провайдеров. <strong>Onion routing</strong> (Tor hidden services), <strong>VPN</strong>, <strong>mix networks</strong> добавляют latency ради сокрытия корреляции.
+          Для content-addressed сетей важно разделять <em>кто запрашивает</em> и <em>что хранится</em> — padding, запросы через промежуточные hop’ы, приватные swarm keys в расширениях BT.
+        </p>
+        <ul class="timeline glass">
+          <li><span class="mono">traffic</span> Анализ графа соединений раскрывает социальные кластеры даже при шифровании полезной нагрузки.</li>
+          <li><span class="mono">DHT</span> get_peers оставляет след в логах честных узлов; атакующий может картировать интерес к infohash.</li>
+          <li><span class="mono">defense</span> One-swarm VPN, private tracker, encrypted S/Kademlia (редко в проде из-за cost).</li>
+        </ul>
+        <div class="accordion-stack" style="margin-top:1.25rem">
+          <details class="deep-accordion glass">
+            <summary class="deep-accordion__sum mono">Differential privacy и P2P-аналитика</summary>
+            <div class="deep-accordion__body">
+              <p>Сбор телеметрии в рое (задержки, редкость кусков) полезен для исследований, но агрегаты могут деанонимизировать малые подмножества пиров. Подходы с <strong>шумом Laplace/Gauss</strong> к публикуемым метрикам и минимизация размерности вектора признаков снижают риск linkage-атак при сохранении полезности трендов.</p>
+            </div>
+          </details>
+          <details class="deep-accordion glass">
+            <summary class="deep-accordion__sum mono">Padding и fingerprinting транспорта</summary>
+            <div class="deep-accordion__body">
+              <p>Размер пакетов и тайминги сообщений BT wire protocol и libp2p-мультиплексоров создают отпечаток реализации. Паддинг до фиксированных кадров и jitter на уровне приложения усложняют пассивную классификацию клиента, цена — полоса и CPU.</p>
+            </div>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <section id="control-plane" class="section reveal section--angled">
+      <div class="section__inner">
+        <h2 class="section__title glitch-hover">Control plane vs data plane</h2>
+        <p class="section__intro">
+          В P2P различают <strong>плоскость данных</strong> (передача чанков, блоков, медиа) и <strong>плоскость управления</strong> (bootstrap, peer exchange, маршрутизация ключей, pubsub-подписки).
+          Узкие места часто смещены в control plane: один лишний RTT на DHT lookup перед началом data transfer доминирует при малых объёмах передачи.
+          Проектирование системы требует явного бюджета: сколько round-trips допустимо до первого байта полезной нагрузки и как кэшировать ответы (negative caching для «ключа не найден» тоже важен).
+        </p>
+        <div class="grid-two">
+          <article class="card glass">
+            <h3 class="card__title glitch-hover">Сигналинг и rendezvous</h3>
+            <p>WebRTC и часть мобильных сценариев опираются на внешний сигналинг — это осознанный гибрид. Надёжность rendezvous-сервиса становится частью SLA продукта; fallback-цепочки (несколько URL, DNS-based discovery) снижают коррелированные отказы.</p>
+          </article>
+          <article class="card glass">
+            <h3 class="card__title glitch-hover">Кэширование маршрутов</h3>
+            <p>Локальный кэш «ключ → последний успешный пир» с TTL уменьшает нагрузку на DHT для горячих объектов. Инвалидация при failed connect критична, иначе застревание на мёртвых записях.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="byzantine" class="section reveal">
+      <div class="section__inner">
+        <h2 class="section__title glitch-hover">Византийские узлы и кворумы</h2>
+        <p class="section__intro">
+          Модель <strong>crash-fault</strong> (узел молчит) проще, чем <strong>Byzantine</strong> (узел шлёт противоречивые ответы). В открытом P2P византийское поведение — норма: ложные closest nodes в Kademlia, поддельные have-блоки в Bitswap, спам в pubsub.
+          Защита строится на <em>кворумах</em> независимых наблюдений, криптографических обязательствах (Merkle proof) и экономических штрафах там, где возможен stake.
+        </p>
+        <p class="section__intro">
+          Классический результат для state machine replication: при <strong>3f+1</strong> репликах выдерживается до f византийских при синхронной сети и подписанных сообщениях — в чистом P2P без центра роли «реплик» размыты, но интуиция «нужно больше независимых подтверждений» сохраняется в multi-path lookup и выборе k ближайших из пересекающихся запросов.
+        </p>
+        <div class="table-wrap glass">
+          <table class="compare-table compare-table--dense">
+            <thead>
+              <tr>
+                <th>Модель отказа</th>
+                <th>Симптом</th>
+                <th>Типичная контрмера</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Crash / Omission</td>
+                <td>timeout, half-open connection</td>
+                <td>retry, alternate path, blacklist с decay</td>
+              </tr>
+              <tr>
+                <td>Byzantine ответ</td>
+                <td>противоречивые маршруты / хеши</td>
+                <td>majority vote, signed records, PoW на ID</td>
+              </tr>
+              <tr>
+                <td>Resource exhaustion</td>
+                <td>SYN-flood на уровне приложения</td>
+                <td>rate limit, PoW на дорогие RPC</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="ops-p2p" class="section reveal section--angled">
+      <div class="section__inner">
+        <h2 class="section__title glitch-hover">Эксплуатация и SRE для распределённых роеев</h2>
+        <p class="section__intro">
+          Оператор публичного сервиса на P2P (например, bootstrap-нода или relay) нуждается в метриках, отличных от классического L7: <strong>размер routing table</strong>, <strong>RPC error rate по типам</strong>, <strong>геораспределение запросов</strong>, <strong>доля ответов с пустым набором peers</strong>.
+          Алерты строят по перцентилям, а не только по mean — хвосты отражают «больные» регионы сети или атаки.
+        </p>
+        <ul class="timeline glass">
+          <li><span class="mono">canary</span> Выкат клиента на долю пиров с расширенной телеметрией перед массовым релизом.</li>
+          <li><span class="mono">partition</span> Имитация split-brain в тестовом оверлее для проверки repair и anti-entropy.</li>
+          <li><span class="mono">cost</span> TURN-трафик как line item: рост означает провал direct P2P у части пользователей.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="mobile-edge" class="section reveal">
+      <div class="section__inner">
+        <h2 class="section__title glitch-hover">Мобильный край и энергопотребление</h2>
+        <p class="section__intro">
+          Смартфоны ограничивают фоновую сетевую активность: OS убивает процессы, радио-модем потребляет энергию на каждое пробуждение. P2P-клиенты используют <strong>coalescing</strong> сообщений, адаптивные интервалы keepalive и отложенный sync при Wi-Fi.
+          На уровне протокола короткие handshakes (QUIC 0-RTT с осторожностью) и сжатие служебных полей снижают время включения радио.
+        </p>
+        <p class="section__intro">
+          <strong>NAT на мобильных сетях</strong> часто агрессивнее: symmetric carrier-grade NAT встречается чаще, чем в домашнем FTTH. Это увеличивает долю relay-трафика и латентность — важный параметр для UX кооперативных приложений.
+        </p>
+      </div>
+    </section>
+
+    <section id="formal-p2p" class="section reveal section--angled">
+      <div class="section__inner">
+        <h2 class="section__title glitch-hover">Формальные методы и модели</h2>
+        <p class="section__intro">
+          Для критичных подсистем (например, консенсус-шаги в blockchain P2P) применяют <strong>TLA+</strong>, <strong>model checking</strong> и доказуемо корректные структуры данных. В «чистом» файлообмене полная формализация редка, но инварианты вроде «после stabilize кольцо Chord содержит корректные successor pointers при отсутствии concurrent joins» изучались в работах по Chord.
+          Абстрактная интерпретация сетевых таймеров помогает находить race conditions в реализациях state machines протокола.
+        </p>
+      </div>
+    </section>
+
+    <section id="measure" class="section reveal section--angled">
+      <div class="section__inner">
+        <h2 class="section__title glitch-hover">Метрики и измерения</h2>
+        <p class="section__intro">
+          Для дипломного эксперимента полезно фиксировать: <strong>time-to-first-byte</strong> при cold start, <strong>число RPC до успешного lookup</strong>, <strong>объём служебного трафика на час</strong>, <strong>доля failed peers</strong> при NAT-restricted среде.
+          Симуляторы (PeerSim, Oversim) дают повторяемость; живые измерения — реализм и шум.
+        </p>
+        <div class="callout glass mono">
+          <strong>checklist:</strong> topology snapshot · churn model · message loss % · queueing discipline · statistical runs (≥30)
+        </div>
+        <button type="button" class="btn btn--ghost glass mono" data-open-modal="measure-deep">Методология A/B в симуляции →</button>
+      </div>
+    </section>
+
+    <section id="performance" class="section reveal">
+      <div class="section__inner">
+        <h2 class="section__title glitch-hover">Аналитические модели</h2>
+        <p class="section__intro">
+          DHT: ожидаемое число хопов <strong>O(log n)</strong> при равномерном распределении ключей (Kademlia: ~log₂ n / log₂ k при bucket size k).
+          Неструктурированный flooding: сообщения могут достигать <strong>O(n)</strong> копий при широком TTL без pruning.
+          Дополнительно: стоимость <strong>repair</strong> при churn масштабируется как функция от скорости ухода узлов и размера routing state.
+          Расширенные графики вынесены в секцию <a href="#viz">Визуализации</a>.
+        </p>
+        <p class="section__intro">
+          <strong>Little’s Law</strong> в очередях запросов DHT: среднее число «в полёте» RPC = λ × W, где λ — интенсивность запросов, W — средняя задержка ответа. При перегруженном узле растёт W и каскадно таймауты соседей.
+          <strong>Модель случайного графа Erdős–Rényi</strong> даёт оценку диаметра O(log n) при p &gt; (1+ε)ln n / n — полезно как грубая аналогия связности оверлея после bootstrap.
+        </p>
+        <button type="button" class="btn btn--ghost glass mono" data-open-modal="math-model">Формулы и допущения →</button>
+      </div>
+    </section>
+
+    <section id="faq" class="section reveal">
+      <div class="section__inner">
+        <h2 class="section__title glitch-hover">FAQ — частые вопросы по P2P</h2>
+        <div class="accordion-stack">
+          <details class="deep-accordion glass">
+            <summary class="deep-accordion__sum mono">Почему DHT не заменил DNS полностью?</summary>
+            <div class="deep-accordion__body">
+              <p>DNS опирается на иерархию доверия и операторов зон; DHT даёт плоское пространство ключей без встроенной политики владения именем. Связка <strong>IPNS / ENS / handshake</strong> — компромиссы между человеко-читаемыми именами и децентрализацией.</p>
+            </div>
+          </details>
+          <details class="deep-accordion glass">
+            <summary class="deep-accordion__sum mono">Можно ли гарантировать поиск за ровно log N хопов?</summary>
+            <div class="deep-accordion__body">
+              <p>Только при идеализированных допущениях: равномерный hash узлов, отсутствие partition, корректные finger tables. В проде <strong>timeouts, асимметрия NAT и вредоносные ответы</strong> увеличивают хвост распределения latency.</p>
+            </div>
+          </details>
+          <details class="deep-accordion glass">
+            <summary class="deep-accordion__sum mono">Чем опасен публичный bootstrap-лист?</summary>
+            <div class="deep-accordion__body">
+              <p>Если все клиенты стартуют с одного JSON списка, оператор списка и атакующий, подменивший DNS/HTTPS, получают вектор <strong>Eclipse</strong>. Рекомендации: многообразие bootstraps, встроенные доверенные ключи, out-of-band peer exchange.</p>
+            </div>
+          </details>
+          <details class="deep-accordion glass">
+            <summary class="deep-accordion__sum mono">Нужен ли блокчейн для P2P файлообмена?</summary>
+            <div class="deep-accordion__body">
+              <p>Нет. BitTorrent и IPFS работают без глобального консенсуса. Блокчейн добавляет <strong>ordering и экономический слой</strong>, но ценой latency и энергии/стейка.</p>
+            </div>
+          </details>
+          <details class="deep-accordion glass">
+            <summary class="deep-accordion__sum mono">Как оценить «здоровье» роя?</summary>
+            <div class="deep-accordion__body">
+              <p>Метрики: <strong>seeders/leechers ratio</strong>, распределение редкости кусков, median download rate, connect success ratio. Для DHT — размер routing table, RTT до k ближайших, доля stale entries.</p>
+            </div>
+          </details>
+          <details class="deep-accordion glass">
+            <summary class="deep-accordion__sum mono">Почему gossip не заменяет DHT для поиска ключей?</summary>
+            <div class="deep-accordion__body">
+              <p>Gossip отлично <strong>размазывает состояние</strong>, но без структуры ключ→узел поиск превращается в полный crawl или вероятностные квесты. DHT структурирует пространство идентификаторов.</p>
+            </div>
+          </details>
+          <details class="deep-accordion glass">
+            <summary class="deep-accordion__sum mono">Как выбрать k и α в Kademlia?</summary>
+            <div class="deep-accordion__body">
+              <p><strong>k</strong> балансирует отказоустойчивость и ширину таблицы: больше k — устойчивее к churn, но тяжелее refresh. <strong>α</strong> (параллельные запросы) снижает wall-clock latency lookup, но увеличивает RPC storm при плохой сети. Типичные значения в литературе и BT DHT — k=8, α=3 как отправная точка, затем тюнинг по метрикам.</p>
+            </div>
+          </details>
+          <details class="deep-accordion glass">
+            <summary class="deep-accordion__sum mono">Стоит ли шифровать весь P2P-трафик?</summary>
+            <div class="deep-accordion__body">
+              <p>Шифрование канала (TLS/Noise) скрывает содержимое от пассивного наблюдателя на пути, но не от конечного пира. Метаданные размеров и таймингов остаются; для строгой приватности нужны дополнительные слои. Цена — CPU и несовместимость с прозрачным кэшированием в некоторых сетях.</p>
+            </div>
+          </details>
+          <details class="deep-accordion glass">
+            <summary class="deep-accordion__sum mono">Что такое «cold start» в новом оверлее?</summary>
+            <div class="deep-accordion__body">
+              <p>Пустая или почти пустая routing table означает длинные цепочки bootstrap и высокую вероятность partition малых компонент. Нужны seed-узлы, периодические merge-процедуры и достаточная плотность join rate, пока диаметр графа не стабилизируется.</p>
+            </div>
+          </details>
+          <details class="deep-accordion glass">
+            <summary class="deep-accordion__sum mono">Почему нельзя бесконечно уменьшать TTL в flooding?</summary>
+            <div class="deep-accordion__body">
+              <p>Слишком малый TTL не достигает удалённых кластеров в неструктурированной сети; слишком большой — взрыв дубликатов. TTL должен соотноситься с диаметром ожидаемого компонента и политикой TTL-decrement на каждом hop.</p>
+            </div>
+          </details>
+          <details class="deep-accordion glass">
+            <summary class="deep-accordion__sum mono">Как связаны overlay degree и устойчивость к partition?</summary>
+            <div class="deep-accordion__body">
+              <p>Низкая степень экономит соединения, но увеличивает риск разрезания графа при случайных отказах. Redundant edges (как в gossip mesh) повышают связность, цена — избыточный трафик и сложность управления избыточностью.</p>
+            </div>
+          </details>
+          <details class="deep-accordion glass">
+            <summary class="deep-accordion__sum mono">Нужен ли глобальный часовой сервис в P2P?</summary>
+            <div class="deep-accordion__body">
+              <p>Для многих протоколов достаточно относительных порядков (Lamport/vector clocks). Глобальное время упрощает TTL и метрики, но NTP-зависимость вводит внешнюю точку доверия; в строгих децентрализованных системах предпочитают логические часы.</p>
+            </div>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <section id="biblio" class="section reveal section--angled">
+      <div class="section__inner">
+        <h2 class="section__title glitch-hover">Ориентиры в литературе и спецификациях</h2>
+        <p class="section__intro">Классические статьи и документы для углубления (формат краткий, для библиографии диплома уточните издание и страницы).</p>
+        <ol class="biblio-list glass">
+          <li>Stoica et al. — <em>Chord: A scalable peer-to-peer lookup service</em> (SIGCOMM 2001).</li>
+          <li>Maymounkov &amp; Mazières — <em>Kademlia: A Peer-to-Peer Information System Based on the XOR Metric</em> (IPTPS 2002).</li>
+          <li>Cohen — <em>Incentives Build Robustness in BitTorrent</em> (рабочий материал, 2003) — tit-for-tat.</li>
+          <li>libp2p specification — многочастные docs по transports, pubsub, security handshakes.</li>
+          <li>IPFS docs — CID, Bitswap, UnixFS, routing records.</li>
+          <li>RFC 5389 — STUN; RFC 5766 — TURN; RFC 8445 — ICE.</li>
+          <li>Douceur — <em>The Sybil Attack</em> — формулировка класса атак.</li>
+          <li>Heilman et al. — работы по Eclipse-атакам на Bitcoin P2P (релевантно методологии изоляции).</li>
+          <li>Rowstron &amp; Druschel — <em>Pastry: Scalable, decentralized object location</em> — prefix routing.</li>
+          <li>Zhao et al. — <em>Tapestry: An infrastructure for fault-tolerant wide-area location</em>.</li>
+          <li>Ratnasamy et al. — <em>CAN: A scalable content-addressable network</em> — d-мерное пространство ключей.</li>
+          <li>Levin et al. — обзоры атак на DHT и измерения mainline BitTorrent DHT.</li>
+          <li>IETF RFC 9000 — QUIC transport; связка с TLS 1.3 в современных P2P стеках.</li>
+          <li>Demers et al. — epidemic / gossip алгоритмы (ранние работы по anti-entropy).</li>
+        </ol>
+        <button type="button" class="btn btn--primary glass mono" data-open-modal="biblio-deep">Расширенный список тем →</button>
+      </div>
+    </section>
+
+    <section id="glossary" class="section reveal">
+      <div class="section__inner">
+        <h2 class="section__title glitch-hover">Глоссарий</h2>
+        <p class="section__intro">Термины открываются в модальном окне с определением и контекстом использования.</p>
+        <div class="glossary-grid">
+          <button type="button" class="glossary-chip glass mono" data-open-modal="term-dht">DHT</button>
+          <button type="button" class="glossary-chip glass mono" data-open-modal="term-overlay">Overlay</button>
+          <button type="button" class="glossary-chip glass mono" data-open-modal="term-churn">Churn</button>
+          <button type="button" class="glossary-chip glass mono" data-open-modal="term-sybil">Sybil</button>
+          <button type="button" class="glossary-chip glass mono" data-open-modal="term-eclipse">Eclipse</button>
+          <button type="button" class="glossary-chip glass mono" data-open-modal="term-crdt">CRDT</button>
+          <button type="button" class="glossary-chip glass mono" data-open-modal="term-cid">CID</button>
+          <button type="button" class="glossary-chip glass mono" data-open-modal="term-ice">ICE</button>
+          <button type="button" class="glossary-chip glass mono" data-open-modal="term-bep">BEP</button>
+          <button type="button" class="glossary-chip glass mono" data-open-modal="term-infohash">Infohash</button>
+          <button type="button" class="glossary-chip glass mono" data-open-modal="term-seeder">Seeder</button>
+          <button type="button" class="glossary-chip glass mono" data-open-modal="term-leecher">Leecher</button>
+          <button type="button" class="glossary-chip glass mono" data-open-modal="term-utp">uTP</button>
+          <button type="button" class="glossary-chip glass mono" data-open-modal="term-pow">PoW</button>
+          <button type="button" class="glossary-chip glass mono" data-open-modal="term-merkle">Merkle</button>
+          <button type="button" class="glossary-chip glass mono" data-open-modal="term-multihash">Multihash</button>
+          <button type="button" class="glossary-chip glass mono" data-open-modal="term-rendezvous">Rendezvous</button>
+          <button type="button" class="glossary-chip glass mono" data-open-modal="term-bitswap">Bitswap</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Mesh-5: локальная «reasoning» по курсу (p2p-knowledge.js), не внешний API -->
+  <div class="mesh-assist" id="meshAssist" hidden aria-hidden="true">
+    <div class="mesh-assist__backdrop" id="meshAssistBackdrop"></div>
+    <div class="mesh-assist__panel" id="meshAssistPanel">
+      <div class="mesh-assist__chrome">
+        <div class="mesh-assist__head">
+          <div class="mesh-assist__brand">
+            <div class="mesh-assist__orb" aria-hidden="true"></div>
+            <div class="mesh-assist__brand-text">
+              <div class="mesh-assist__title-row">
+                <h2 class="mesh-assist__title glitch-hover">Mesh Intelligence</h2>
+                <span class="mesh-assist__model mono">5</span>
+              </div>
+              <p class="mesh-assist__tagline mono">P2P course reasoning · offline corpus</p>
+            </div>
+          </div>
+          <button type="button" class="mesh-assist__close" id="meshAssistClose" aria-label="Закрыть">
+            <span aria-hidden="true"></span><span aria-hidden="true"></span>
+          </button>
+        </div>
+        <p class="mesh-assist__disclaimer">
+          Ответы собираются из базы тезиса (как у топовых LMS-ботов), без вызова облачного GPT. Точность — в рамках материалов курса; уточняйте термины для лучшего матча.
+        </p>
+        <div class="mesh-assist__chips">
+          <button type="button" class="mesh-assist__chip" data-assist-chip="Объясни Kademlia и XOR"><span class="mesh-assist__chip-dot"></span>Kademlia</button>
+          <button type="button" class="mesh-assist__chip" data-assist-chip="Как работает NAT ICE и TURN?"><span class="mesh-assist__chip-dot"></span>NAT / ICE</button>
+          <button type="button" class="mesh-assist__chip" data-assist-chip="Что такое Sybil и контрмеры?"><span class="mesh-assist__chip-dot"></span>Sybil</button>
+          <button type="button" class="mesh-assist__chip" data-assist-chip="BitTorrent tit-for-tat и куски"><span class="mesh-assist__chip-dot"></span>BitTorrent</button>
+          <button type="button" class="mesh-assist__chip" data-assist-chip="Где лаборатория и квиз?"><span class="mesh-assist__chip-dot"></span>Лаборатория</button>
+        </div>
+      </div>
+      <div class="mesh-assist__thread" id="meshAssistThread" role="log" aria-live="polite"></div>
+      <div class="mesh-assist__composer">
+        <div class="mesh-assist__composer-inner">
+          <input
+            type="text"
+            class="mesh-assist__input"
+            id="meshAssistInput"
+            placeholder="Сообщение Mesh-5…"
+            autocomplete="off"
+            spellcheck="false"
+            aria-label="Сообщение Mesh-5"
+          />
+          <button type="button" class="mesh-assist__send" id="meshAssistSend" title="Отправить" aria-label="Отправить">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M12 4L20 18L12 14L4 18L12 4Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" />
+            </svg>
+          </button>
+        </div>
+        <p class="mesh-assist__composer-hint mono">Enter — отправить · Shift+Enter не используется · локальная модель курса</p>
+      </div>
+    </div>
+  </div>
+
+  <footer class="site-footer glass">
+    <p class="mono footer__line">NRox // P2P Thesis // Distributed Systems Architecture</p>
+  </footer>
+
+  <!-- Нижний терминал mesh-console -->
+  <div class="cli-dock" id="cliDock" aria-label="Терминал P2P" hidden>
+    <div class="cli-dock__bar">
+      <span class="cli-dock__title mono">p2psh — mesh-console · type <strong>help</strong></span>
+      <div class="cli-dock__bar-actions">
+        <button type="button" class="cli-dock__icon mono" id="cliClear" title="clear">cls</button>
+        <button type="button" class="cli-dock__icon mono" id="cliMinimize" title="Свернуть">─</button>
+      </div>
+    </div>
+    <pre class="cli-dock__out mono" id="cliOut" tabindex="0"></pre>
+    <div class="cli-dock__inputrow">
+      <span class="cli-dock__prompt mono">$</span>
+      <input type="text" class="cli-dock__in mono" id="cliIn" autocomplete="off" spellcheck="false" aria-label="Команда" />
+    </div>
+  </div>
+  <!-- Command palette: компактный блок под шапкой, без полноэкранной подложки (Ctrl+K) -->
+  <div class="cmd-palette" id="cmdPalette" hidden role="dialog" aria-modal="false" aria-label="Палитра команд">
+    <div class="cmd-palette__panel glass">
+      <label class="sr-only" for="cmdInput">Поиск по разделам и терминам</label>
+      <input type="search" class="cmd-palette__input mono" id="cmdInput" placeholder="Переход, термин, модалка…" autocomplete="off" spellcheck="false" />
+      <ul class="cmd-palette__list" id="cmdList" role="listbox"></ul>
+      <p class="cmd-palette__hint mono">↑↓ навигация · Enter открыть · Esc · клик вне панели</p>
+    </div>
+  </div>
+
+  <!-- Modal -->
+  <div class="modal-backdrop" id="modalBackdrop" hidden></div>
+  <div class="modal" id="modalRoot" role="dialog" aria-modal="true" aria-labelledby="modalTitle" hidden>
+    <div class="modal__panel glass">
+      <button type="button" class="modal__close mono" id="modalClose" aria-label="Закрыть">✕</button>
+      <div class="modal__scroller">
+        <h2 class="modal__title glitch-hover" id="modalTitle"></h2>
+        <div class="modal__body" id="modalBody"></div>
+      </div>
+    </div>
+  </div>
+
+  <button type="button" class="back-top" id="backToTop" hidden aria-label="Наверх">
+    <span class="back-top__icon" aria-hidden="true">↑</span>
+    <svg class="back-top__ring" viewBox="0 0 36 36" aria-hidden="true">
+      <circle class="back-top__track" cx="18" cy="18" r="16" fill="none" stroke-width="2" />
+      <circle class="back-top__prog" cx="18" cy="18" r="16" fill="none" stroke-width="2" stroke-dasharray="100.53" stroke-dashoffset="100.53" />
+    </svg>
+  </button>
+
+  <!-- FAB -->
+  <div class="fab" aria-label="Быстрые действия">
+    <button type="button" class="fab__btn fab__btn--main mono" id="fabToggle" title="Меню">+</button>
+    <div class="fab__stack" id="fabStack">
+      <button type="button" class="fab__btn glass mono fab-assist" id="fabAssist" title="Mesh-5"><span class="fab-assist__5">5</span></button>
+      <button type="button" class="fab__btn glass mono" id="fabCli" title="Терминал">&gt;_</button>
+      <button type="button" class="fab__btn glass mono" id="fabPalette" title="Ctrl+K">⌘</button>
+      <button type="button" class="fab__btn glass mono" id="fabFact" title="Случайный факт">?</button>
+      <button type="button" class="fab__btn glass mono" id="fabScan" title="CRT / scanlines">CRT</button>
+    </div>
+  </div>
+</body>
+</html>

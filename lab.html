@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>P2P — Лаборатория | Interactive Lab</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Syne:wght@500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+  <script src="p2p-knowledge.js" defer></script>
+  <script src="mesh-assistant.js" defer></script>
+  <script src="cursor-arrow.js" defer></script>
+  <script src="lab.js" defer></script>
+</head>
+<body class="lab-page">
+  <div class="cursor-arrow" id="cursorArrow" aria-hidden="true">
+    <svg class="cursor-arrow__svg" width="34" height="34" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="cursorArrowGradLab" x1="2" y1="2" x2="28" y2="26" gradientUnits="userSpaceOnUse">
+          <stop stop-color="#5ee0d0" />
+          <stop offset="0.55" stop-color="#7ec8ff" />
+          <stop offset="1" stop-color="#c792ea" />
+        </linearGradient>
+        <filter id="cursorArrowGlowLab" x="-40%" y="-40%" width="180%" height="180%">
+          <feGaussianBlur stdDeviation="1.2" result="b" />
+          <feMerge>
+            <feMergeNode in="b" />
+            <feMergeNode in="SourceGraphic" />
+          </feMerge>
+        </filter>
+      </defs>
+      <path
+        d="M3 2.5L27 11.5L14.5 14L11.5 27L7.5 19.5L3 17.5V2.5Z"
+        fill="rgba(6,9,16,0.94)"
+        stroke="url(#cursorArrowGradLab)"
+        stroke-width="1.35"
+        stroke-linejoin="round"
+        filter="url(#cursorArrowGlowLab)"
+      />
+      <path d="M6 7L20 12.5L12 14.5L10 22" stroke="url(#cursorArrowGradLab)" stroke-width="0.9" stroke-linecap="round" opacity="0.45" />
+    </svg>
+  </div>
+  <div class="lab-bg" aria-hidden="true">
+    <div class="lab-bg__grid"></div>
+    <div class="lab-bg__glow lab-bg__glow--1"></div>
+    <div class="lab-bg__glow lab-bg__glow--2"></div>
+    <div class="lab-bg__glow lab-bg__glow--3"></div>
+  </div>
+  <div class="grain-overlay" aria-hidden="true"></div>
+
+  <header class="site-header glass lab-header">
+    <a class="logo mono" href="index.html">P2P<span class="logo__dot">.</span>thesis</a>
+    <nav class="nav" aria-label="Навигация">
+      <a href="index.html">Тезис</a>
+      <a href="lab.html" aria-current="page" class="lab-nav-active">Лаборатория</a>
+    </nav>
+    <div class="header-actions">
+      <button type="button" class="header-assist" id="openMeshAssist" title="Mesh-5 (Ctrl+/)">
+        <span class="header-assist__badge mono">5</span>
+        <span class="header-assist__txt">Mesh</span>
+      </button>
+      <a class="header-cmd mono lab-header-3d" href="index.html#mesh-core">3D</a>
+    </div>
+  </header>
+
+  <main class="lab-main-wrap">
+    <section class="lab-hero" id="top">
+      <div class="lab-hero__orbit" aria-hidden="true">
+        <span></span><span></span><span></span>
+      </div>
+      <div class="lab-hero__inner">
+        <div class="lab-hero__kicker">
+          <span class="lab-pill">Interactive track</span>
+          <span class="lab-pill lab-pill--line">Distributed systems</span>
+          <span class="lab-pill lab-pill--muted">Practice-first</span>
+        </div>
+        <h1 class="lab-hero__title glitch-hover">Лаборатория P2P</h1>
+        <p class="lab-hero__deck">
+          Учебный модуль уровня graduate course: проверка знаний, визуальная интуиция по кольцу и эпидемической модели —
+          без дублирования лонгрида с главной. Теория в тезисе; здесь только руки и голова.
+        </p>
+        <div class="lab-hero__stats">
+          <div class="lab-stat">
+            <span class="lab-stat__n mono" data-lab-count="quiz">12</span>
+            <span class="lab-stat__l">вызовов</span>
+          </div>
+          <div class="lab-stat">
+            <span class="lab-stat__n mono">2</span>
+            <span class="lab-stat__l">симуляции</span>
+          </div>
+          <div class="lab-stat">
+            <span class="lab-stat__n mono">∞</span>
+            <span class="lab-stat__l">прогонов</span>
+          </div>
+        </div>
+        <div class="lab-hero__cta-row">
+          <a class="lab-btn-primary" href="#lab-quiz">Начать с квиза</a>
+          <a class="lab-btn-ghost" href="#lab-ring">Кольцо</a>
+          <a class="lab-btn-ghost" href="#lab-gossip">Gossip</a>
+        </div>
+      </div>
+    </section>
+
+    <div class="lab-content">
+      <!-- Квиз: полная ширина -->
+      <article class="lab-panel lab-panel--quiz glass glass--glow" id="lab-quiz">
+        <header class="lab-panel__head">
+          <div>
+            <p class="lab-panel__eyebrow mono">Assessment · adaptive review</p>
+            <h2 class="lab-panel__title">Проверка по курсу</h2>
+            <p class="lab-panel__sub">
+              Двенадцать вопросов из <span class="mono">P2PKnowledge</span> — те же концепции, что в тезисе. Клавиши <kbd class="lab-kbd">1</kbd>–<kbd class="lab-kbd">4</kbd> для ответа.
+            </p>
+          </div>
+          <div class="lab-quiz__scorebox mono" id="labQuizScorebox" aria-live="polite">
+            <span class="lab-quiz__score-label">счёт</span>
+            <span class="lab-quiz__score-val" id="labQuizScoreVal">0</span>
+            <span class="lab-quiz__score-max" id="labQuizScoreMax">/ 12</span>
+          </div>
+        </header>
+        <div class="lab-quiz__progress" id="labQuizProgress" aria-hidden="true"></div>
+        <div class="lab-quiz__body" id="labQuizRoot"></div>
+      </article>
+
+      <div class="lab-bento">
+        <article class="lab-panel lab-panel--ring glass" id="lab-ring">
+          <header class="lab-panel__head lab-panel__head--compact">
+            <div>
+              <p class="lab-panel__eyebrow mono">Visualization · ring convergence</p>
+              <h2 class="lab-panel__title">Кольцо ключей</h2>
+              <p class="lab-panel__sub">
+                Учебная модель «жадных прыжков» к цели на дискретном кольце — интуиция к Chord / дальним указателям, не полный протокол.
+              </p>
+            </div>
+          </header>
+          <div class="lab-ring__stage">
+            <div class="lab-ring__canvas-wrap">
+              <canvas id="labRingCanvas" aria-label="Кольцо узлов"></canvas>
+              <div class="lab-ring__legend">
+                <span class="lab-ring__dot lab-ring__dot--cur"></span> текущий
+                <span class="lab-ring__dot lab-ring__dot--tgt"></span> ключ
+                <span class="lab-ring__dot lab-ring__dot--idle"></span> узлы
+              </div>
+            </div>
+            <div class="lab-ring__sidebar">
+              <div class="lab-ring__metric">
+                <span class="lab-ring__metric-label mono">hops</span>
+                <span class="lab-ring__metric-val mono" id="labRingHops">0</span>
+              </div>
+              <p class="lab-ring__status mono" id="labRingStatus"></p>
+              <div class="lab-ring__actions">
+                <button type="button" class="lab-btn-solid mono" id="labRingStep">Шаг</button>
+                <button type="button" class="lab-btn-outline mono" id="labRingAuto">Авто</button>
+                <button type="button" class="lab-btn-outline mono" id="labRingReset">Сброс</button>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <article class="lab-panel lab-panel--gossip glass" id="lab-gossip">
+          <header class="lab-panel__head lab-panel__head--compact">
+            <div>
+              <p class="lab-panel__eyebrow mono">Epidemic model · fan-out</p>
+              <h2 class="lab-panel__title">Охват gossip</h2>
+              <p class="lab-panel__sub">
+                Дискретная модель насыщения: каждый раунд до <span class="mono">f</span> новых узлов на «заражённого». Ориентир для интуиции, не симулятор реального графа.
+              </p>
+            </div>
+          </header>
+          <div class="lab-gossip__viz">
+            <div class="lab-gossip__dial">
+              <svg class="lab-gossip__svg" viewBox="0 0 120 120" aria-hidden="true">
+                <circle class="lab-gossip__track" cx="60" cy="60" r="52" fill="none" stroke-width="6" />
+                <circle class="lab-gossip__fill" id="labGossipArc" cx="60" cy="60" r="52" fill="none" stroke-width="6" stroke-linecap="round" transform="rotate(-90 60 60)" />
+              </svg>
+              <div class="lab-gossip__dial-center">
+                <span class="lab-gossip__pct mono" id="labGossipPct">0</span>
+                <span class="lab-gossip__pct-label">% охвата</span>
+              </div>
+            </div>
+            <div class="lab-gossip__bars-wrap">
+              <p class="lab-gossip__bars-title mono">раунды → насыщение</p>
+              <div class="lab-gossip__bars" id="labGossipBars"></div>
+            </div>
+          </div>
+          <div class="lab-sliders">
+            <div class="lab-slider">
+              <div class="lab-slider__top">
+                <label class="lab-slider__label mono" for="labGossipN">Узлов N</label>
+                <span class="lab-slider__val mono" id="labGossipNVal">512</span>
+              </div>
+              <input type="range" id="labGossipN" min="32" max="4096" step="32" value="512" />
+            </div>
+            <div class="lab-slider">
+              <div class="lab-slider__top">
+                <label class="lab-slider__label mono" for="labGossipF">Fan-out f</label>
+                <span class="lab-slider__val mono" id="labGossipFVal">4</span>
+              </div>
+              <input type="range" id="labGossipF" min="2" max="12" value="4" />
+            </div>
+            <div class="lab-slider">
+              <div class="lab-slider__top">
+                <label class="lab-slider__label mono" for="labGossipR">Раунды r</label>
+                <span class="lab-slider__val mono" id="labGossipRVal">6</span>
+              </div>
+              <input type="range" id="labGossipR" min="1" max="12" value="6" />
+            </div>
+          </div>
+          <p class="lab-gossip__caption mono" id="labGossipOut"></p>
+        </article>
+      </div>
+
+      <section class="lab-curriculum glass" id="lab-path">
+        <div class="lab-curriculum__head">
+          <h2 class="lab-panel__title">Связка с тезисом</h2>
+          <p class="lab-panel__sub">Глубина — на главной; здесь только маршрут.</p>
+        </div>
+        <div class="lab-path-grid">
+          <a class="lab-path-card" href="index.html#genesis">
+            <span class="lab-path-card__idx mono">01</span>
+            <h3 class="lab-path-card__t">Генезис &amp; CAP</h3>
+            <p class="lab-path-card__p">История, компромиссы, инсентивы</p>
+            <span class="lab-path-card__go mono">→</span>
+          </a>
+          <a class="lab-path-card" href="index.html#protocols">
+            <span class="lab-path-card__idx mono">02</span>
+            <h3 class="lab-path-card__t">Протоколы</h3>
+            <p class="lab-path-card__p">Kademlia, gossip, NAT, Merkle</p>
+            <span class="lab-path-card__go mono">→</span>
+          </a>
+          <a class="lab-path-card" href="index.html#security">
+            <span class="lab-path-card__idx mono">03</span>
+            <h3 class="lab-path-card__t">Безопасность</h3>
+            <p class="lab-path-card__p">Sybil, Eclipse, защита</p>
+            <span class="lab-path-card__go mono">→</span>
+          </a>
+          <a class="lab-path-card" href="index.html#mesh-core">
+            <span class="lab-path-card__idx mono">04</span>
+            <h3 class="lab-path-card__t">Mesh-core</h3>
+            <p class="lab-path-card__p">3D, терминал p2psh</p>
+            <span class="lab-path-card__go mono">→</span>
+          </a>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer glass lab-footer">
+    <p class="mono footer__line">
+      P2P Interactive Lab · <a href="index.html">вернуться к тезису</a>
+      · <kbd class="lab-kbd">Ctrl</kbd>+<kbd class="lab-kbd">/</kbd> Mesh-5
+    </p>
+  </footer>
+
+  <div class="mesh-assist" id="meshAssist" hidden aria-hidden="true">
+    <div class="mesh-assist__backdrop" id="meshAssistBackdrop"></div>
+    <div class="mesh-assist__panel" id="meshAssistPanel">
+      <div class="mesh-assist__chrome">
+        <div class="mesh-assist__head">
+          <div class="mesh-assist__brand">
+            <div class="mesh-assist__orb" aria-hidden="true"></div>
+            <div class="mesh-assist__brand-text">
+              <div class="mesh-assist__title-row">
+                <h2 class="mesh-assist__title glitch-hover">Mesh Intelligence</h2>
+                <span class="mesh-assist__model mono">5</span>
+              </div>
+              <p class="mesh-assist__tagline mono">P2P course reasoning · offline corpus</p>
+            </div>
+          </div>
+          <button type="button" class="mesh-assist__close" id="meshAssistClose" aria-label="Закрыть">
+            <span aria-hidden="true"></span><span aria-hidden="true"></span>
+          </button>
+        </div>
+        <p class="mesh-assist__disclaimer">Та же локальная база, что на главной — без облачного GPT.</p>
+        <div class="mesh-assist__chips">
+          <button type="button" class="mesh-assist__chip" data-assist-chip="Объясни Kademlia и XOR"><span class="mesh-assist__chip-dot"></span>Kademlia</button>
+          <button type="button" class="mesh-assist__chip" data-assist-chip="Что такое Eclipse?"><span class="mesh-assist__chip-dot"></span>Eclipse</button>
+          <button type="button" class="mesh-assist__chip" data-assist-chip="Как устроен Bitswap?"><span class="mesh-assist__chip-dot"></span>Bitswap</button>
+        </div>
+      </div>
+      <div class="mesh-assist__thread" id="meshAssistThread" role="log" aria-live="polite"></div>
+      <div class="mesh-assist__composer">
+        <div class="mesh-assist__composer-inner">
+          <input type="text" class="mesh-assist__input" id="meshAssistInput" placeholder="Сообщение Mesh-5…" autocomplete="off" spellcheck="false" aria-label="Сообщение Mesh-5" />
+          <button type="button" class="mesh-assist__send" id="meshAssistSend" title="Отправить" aria-label="Отправить">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M12 4L20 18L12 14L4 18L12 4Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" />
+            </svg>
+          </button>
+        </div>
+        <p class="mesh-assist__composer-hint mono">Enter — отправить · локальная модель курса</p>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
